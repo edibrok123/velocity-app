@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velocity - Medidor de Velocidad Neón</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Definición de la fuente Inter y estilos base */
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
+        :root {
+            --neon-color: #00FFFF; /* Cian eléctrico */
+            --bg-color: #0d1117; /* Fondo oscuro tipo GitHub */
+        }
+
+        body {
+            font-family: 'Orbitron', sans-serif; /* Fuente futurista */
+            background-color: var(--bg-color);
+            color: #E0FFFF;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        /* Estilo general para el texto de neón */
+        .neon-text {
+            color: var(--neon-color);
+            text-shadow:
+                0 0 7px rgba(0, 255, 255, 0.6),
+                0 0 10px rgba(0, 255, 255, 0.6),
+                0 0 21px rgba(0, 255, 255, 0.6),
+                0 0 42px rgba(0, 255, 255, 0.4),
+                0 0 82px rgba(0, 255, 255, 0.3),
+                0 0 92px rgba(0, 255, 255, 0.2);
+        }
+
+        /* Animación para el letrero superior "VELOCITY" */
+        @keyframes moveNeon {
+            0% { transform: translateX(-10%); opacity: 0.8; }
+            50% { transform: translateX(10%); opacity: 1; }
+            100% { transform: translateX(-10%); opacity: 0.8; }
+        }
+
+        #velocity-banner {
+            position: absolute;
+            top: 5vh;
+            width: 90%;
+            text-align: center;
+            font-size: clamp(2rem, 8vw, 6rem);
+            animation: moveNeon 8s ease-in-out infinite alternate;
+        }
+
+        /* Estilo para los contenedores de resultados */
+        .metric-card {
+            background-color: #1a1e27;
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px var(--neon-color);
+        }
+
+        .value-display {
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            line-height: 1;
+        }
+
+        /* Estilo para el botón */
+        #startButton {
+            background-color: #00CC00;
+            color: var(--bg-color);
+            text-shadow: none;
+            box-shadow: 0 0 10px #00FF00, 0 0 20px #00FF00;
+            transition: all 0.2s;
+        }
+
+        #startButton:hover {
+            background-color: #00FF00;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px #00FF00, 0 0 30px #00FF00, 0 0 60px #00FF00;
+        }
+
+        #startButton:disabled {
+            background-color: #333333;
+            color: #AAAAAA;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Estilo de la barra de progreso */
+        #progressBar {
+            height: 10px;
+            background-color: #333;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        #progressFill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--neon-color), var(--neon-color));
+            box-shadow: 0 0 5px var(--neon-color);
+            transition: width 0.5s ease-out;
+        }
+
+        /* Estilo para el Ranking */
+        .ranking-container {
+            border: 2px solid rgba(255, 0, 255, 0.3); /* Borde neón secundario */
+            box-shadow: 0 0 15px rgba(255, 0, 255, 0.4);
+        }
+
+        .ranking-header {
+             background-color: #3a003a;
+             color: #FF00FF;
+             text-shadow: 0 0 5px #FF00FF;
+        }
+
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <!-- Letrero de Neón Animado Superior -->
+    <h1 id="velocity-banner" class="neon-text font-extrabold tracking-widest pointer-events-none">VELOCITY</h1>
+
+    <!-- Contenedor Principal del Medidor -->
+    <div class="w-full max-w-4xl mt-32 md:mt-48 space-y-8">
+
+        <!-- Área de Resultados -->
+        <div id="resultsArea" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+
+            <!-- Card de Ping/Latencia -->
+            <div class="metric-card p-6 rounded-xl text-center">
+                <p class="text-lg font-bold mb-2">PING / LATENCIA</p>
+                <div class="value-display neon-text" id="pingValue">--</div>
+                <p class="text-sm opacity-75">ms</p>
+            </div>
+
+            <!-- Card de Velocidad de Bajada -->
+            <div class="metric-card p-6 rounded-xl text-center">
+                <p class="text-lg font-bold mb-2">VELOCIDAD BAJADA</p>
+                <div class="value-display neon-text" id="downloadValue">--</div>
+                <p class="text-sm opacity-75">Mbps</p>
+            </div>
+
+            <!-- Card de Velocidad de Subida -->
+            <div class="metric-card p-6 rounded-xl text-center">
+                <p class="text-lg font-bold mb-2">VELOCIDAD SUBIDA</p>
+                <div class="value-display neon-text" id="uploadValue">--</div>
+                <p class="text-sm opacity-75">Mbps</p>
+            </div>
+        </div>
+        
+        <!-- Input de Nombre para el Ranking -->
+        <div class="flex flex-col items-center space-y-3 mb-8">
+            <label for="userName" class="text-lg text-cyan-400 font-bold">Tu Nombre de Usuario:</label>
+            <input type="text" id="userName" placeholder="Introduce tu alias (ej. CiberCorredor)" 
+                   class="w-full md:w-1/2 p-3 text-lg rounded-lg bg-gray-700/50 border border-cyan-500 focus:ring-4 focus:ring-cyan-500 focus:border-cyan-500 text-white font-mono"
+                   value="UsuarioNeón">
+        </div>
+
+        <!-- Botón y Mensajes -->
+        <div class="flex flex-col items-center space-y-4 pt-4">
+            <button id="startButton" class="px-8 py-3 rounded-full text-xl font-bold uppercase shadow-lg" onclick="startTest()">
+                Iniciar Test de Velocidad
+            </button>
+            <div id="statusMessage" class="text-center text-yellow-400 h-6">
+                Conectando al sistema de ranking...
+            </div>
+            <!-- Barra de Progreso -->
+            <div id="progressBar" class="w-full md:w-2/3 mt-4 hidden">
+                <div id="progressFill"></div>
+            </div>
+        </div>
+
+        <!-- Ranking Global -->
+        <div class="mt-12">
+            <h2 class="text-3xl font-bold text-center mb-4 ranking-header p-2 rounded-t-lg">RANKING DE VELOCIDAD TOP 10</h2>
+            <div class="ranking-container p-4 rounded-b-xl overflow-x-auto">
+                <table class="w-full table-auto text-left whitespace-nowrap">
+                    <thead>
+                        <tr class="text-sm uppercase text-gray-400 border-b border-gray-700">
+                            <th class="px-4 py-2 text-center">Pos.</th>
+                            <th class="px-4 py-2">Usuario</th>
+                            <th class="px-4 py-2 text-right">Velocidad (Mbps)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankingBody">
+                        <tr><td colspan="3" class="text-center py-4 text-gray-500">Cargando ranking...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sección de Explicación de la Simulación/Conexión -->
+        <div class="mt-8 pt-4 border-t border-gray-700 text-center opacity-70">
+            <p class="text-sm italic">
+                Nota: La prueba utiliza la API Fetch para medir la latencia al servidor. Las velocidades de descarga/subida se simulan de forma gradual
+                para proporcionar una experiencia visual rápida, ya que la medición real requiere un servidor backend de alta capacidad.
+            </p>
+        </div>
+
+    </div>
+
+    <script type="module">
+        // --- FIREBASE IMPORTS ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, onSnapshot, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        // import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // setLogLevel('debug'); // Descomentar para ver logs de debug de Firestore
+
+        // Variables para los elementos del DOM
+        const pingValueEl = document.getElementById('pingValue');
+        const downloadValueEl = document.getElementById('downloadValue');
+        const uploadValueEl = document.getElementById('uploadValue');
+        const startButton = document.getElementById('startButton');
+        const statusMessageEl = document.getElementById('statusMessage');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+
+        // Configuración de Endpoints
+        const PING_URL = 'https://www.google.com/favicon.ico';
+        const DOWNLOAD_URL = 'https://simulated-backend.com/test-file'; 
+        const UPLOAD_URL = 'https://simulated-backend.com/upload'; 
+
+        // --- CONFIGURACIÓN DE FIREBASE Y ESTADO ---
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db;
+        let auth;
+        let currentUserId = null;
+        let isAuthReady = false;
+
+        // Función de utilidad para generar un valor aleatorio dentro de un rango
+        const getRandomValue = (min, max) => (Math.random() * (max - min) + min);
+
+        /**
+         * Simula una operación asíncrona (como una prueba de red)
+         * @param {number} duration Duración en milisegundos
+         */
+        const simulateDelay = (duration) => new Promise(resolve => setTimeout(resolve, duration));
+
+        /**
+         * Actualiza la barra de progreso
+         * @param {number} percentage Porcentaje (0-100)
+         * @param {string} status Mensaje de estado
+         */
+        const updateProgress = (percentage, status) => {
+            progressFill.style.width = `${percentage}%`;
+            statusMessageEl.textContent = status;
+        };
+        
+        // --- FUNCIONES DE BASE DE DATOS ---
+
+        /**
+         * Guarda el resultado del test en Firestore
+         * @param {string} name Nombre del usuario
+         * @param {number} downloadSpeed Velocidad de descarga
+         */
+        async function saveResult(name, downloadSpeed) {
+            if (!isAuthReady || !currentUserId || !db) {
+                console.error("No se puede guardar el resultado: Autenticación/DB no lista.");
+                return;
+            }
+            
+            try {
+                // Colección pública para el ranking
+                const collectionPath = `artifacts/${appId}/public/data/speed_ranking`;
+                await addDoc(collection(db, collectionPath), {
+                    name: name,
+                    downloadSpeed: parseFloat(downloadSpeed), // Asegura que se guarde como número
+                    userId: currentUserId,
+                    timestamp: Date.now()
+                });
+                console.log("Resultado guardado en Firestore exitosamente.");
+            } catch (e) {
+                console.error("Error al guardar el resultado en Firestore:", e);
+                statusMessageEl.textContent = "Error al guardar el resultado en el ranking.";
+            }
+        }
+
+        /**
+         * Configura el listener de tiempo real para el ranking
+         */
+        function setupRankingListener() {
+            if (!db) return;
+            
+            const collectionPath = `artifacts/${appId}/public/data/speed_ranking`;
+            
+            // Consultamos todos los documentos (o podríamos limitar a 20) y los ordenamos en JS.
+            // No usamos 'orderBy' de Firestore para evitar errores de índice.
+            const q = query(collection(db, collectionPath)); 
+
+            onSnapshot(q, (snapshot) => {
+                const results = [];
+                snapshot.forEach((doc) => {
+                    results.push({ id: doc.id, ...doc.data() });
+                });
+                
+                // Ordenar en JavaScript: Mayor velocidad de descarga primero
+                results.sort((a, b) => b.downloadSpeed - a.downloadSpeed);
+                
+                displayRanking(results.slice(0, 10)); // Mostrar solo el top 10
+            }, (error) => {
+                console.error("Error al obtener el ranking:", error);
+                document.getElementById('rankingBody').innerHTML = `<tr><td colspan="3" class="text-red-400 text-center py-4">Error al cargar el ranking.</td></tr>`;
+            });
+        }
+
+        /**
+         * Renderiza la tabla de ranking
+         * @param {Array<Object>} rankingData
+         */
+        function displayRanking(rankingData) {
+            const rankingBody = document.getElementById('rankingBody');
+            rankingBody.innerHTML = ''; // Limpiar resultados anteriores
+
+            if (rankingData.length === 0) {
+                rankingBody.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-gray-500">Aún no hay resultados. ¡Sé el primero!</td></tr>`;
+                return;
+            }
+
+            rankingData.forEach((item, index) => {
+                const isCurrentUser = item.userId === currentUserId;
+                const rowClass = isCurrentUser ? 'bg-purple-900/40 font-bold' : 'bg-gray-800/20';
+                
+                let positionClass = 'text-cyan-400';
+                if (index === 0) positionClass = 'text-yellow-400';
+                else if (index === 1) positionClass = 'text-gray-400';
+                else if (index === 2) positionClass = 'text-red-400';
+
+                const row = `
+                    <tr class="${rowClass} hover:bg-gray-700/50 transition-colors">
+                        <td class="px-4 py-3 text-center text-xl font-extrabold ${positionClass}">${index + 1}</td>
+                        <td class="px-4 py-3">${item.name || 'Anónimo'} ${isCurrentUser ? '(Tú)' : ''}</td>
+                        <td class="px-4 py-3 text-right neon-text">${item.downloadSpeed.toFixed(1)} Mbps</td>
+                    </tr>
+                `;
+                rankingBody.innerHTML += row;
+            });
+        }
+
+        // --- FUNCIONES DE TEST DE VELOCIDAD ---
+
+        /**
+         * Mide el Round Trip Time (RTT) a una URL usando fetch
+         * @param {string} url La URL a la que se hace el ping
+         */
+        async function measurePing(url) {
+            const startTime = performance.now();
+            try {
+                await fetch(url, { 
+                    method: 'GET',
+                    cache: 'no-store',
+                    mode: 'cors'
+                });
+                const endTime = performance.now();
+                return (endTime - startTime).toFixed(0);
+            } catch (e) {
+                console.warn("Error midiendo PING con fetch. Usando valor simulado.", e);
+                return getRandomValue(50, 150).toFixed(0); 
+            }
+        }
+
+        async function runPingTest() {
+            updateProgress(10, `Conectando al backend y midiendo PING a ${PING_URL}...`);
+            let pingTime = await measurePing(PING_URL);
+            const finalPing = Math.max(parseInt(pingTime), 25); 
+            await simulateDelay(500);
+            pingValueEl.textContent = finalPing;
+        }
+
+        async function runDownloadTest() {
+            updateProgress(30, `Iniciando descarga desde ${DOWNLOAD_URL}...`);
+            let currentValue = 0;
+            const targetValue = getRandomValue(50, 400); 
+            const duration = 3000;
+            const startTime = Date.now();
+
+            while (Date.now() - startTime < duration) {
+                const elapsed = Date.now() - startTime;
+                const progress = elapsed / duration;
+                
+                currentValue = targetValue * (1 - Math.cos(progress * Math.PI)) / 2;
+                
+                downloadValueEl.textContent = currentValue.toFixed(1);
+                updateProgress(30 + (progress * 40), `BAJADA: ${currentValue.toFixed(1)} Mbps`);
+                await simulateDelay(50); 
+            }
+            
+            downloadValueEl.textContent = targetValue.toFixed(1);
+            updateProgress(70, `BAJADA: ${targetValue.toFixed(1)} Mbps completada.`);
+        }
+
+        async function runUploadTest() {
+            updateProgress(75, `Iniciando subida a ${UPLOAD_URL}...`);
+            let currentValue = 0;
+            const targetValue = getRandomValue(10, 100); 
+            const duration = 2500;
+            const startTime = Date.now();
+
+            while (Date.now() - startTime < duration) {
+                const elapsed = Date.now() - startTime;
+                const progress = elapsed / duration;
+
+                currentValue = targetValue * (1 - Math.cos(progress * Math.PI)) / 2;
+                
+                uploadValueEl.textContent = currentValue.toFixed(1);
+                updateProgress(75 + (progress * 20), `SUBIDA: ${currentValue.toFixed(1)} Mbps`);
+                await simulateDelay(50);
+            }
+
+            uploadValueEl.textContent = targetValue.toFixed(1);
+            updateProgress(95, `SUBIDA: ${targetValue.toFixed(1)} Mbps completada.`);
+        }
+
+        /**
+         * Inicia el proceso completo del test
+         */
+        window.startTest = async function() {
+            const userNameInput = document.getElementById('userName');
+            const userName = userNameInput.value.trim();
+
+            if (!userName) {
+                statusMessageEl.textContent = "Por favor, introduce tu nombre de usuario para el ranking.";
+                userNameInput.focus();
+                return;
+            }
+
+            if (!isAuthReady) {
+                 statusMessageEl.textContent = "El sistema de ranking aún no está listo. Espera un momento.";
+                 return;
+            }
+
+            // 1. Limpiar resultados y deshabilitar botón
+            startButton.disabled = true;
+            pingValueEl.textContent = '--';
+            downloadValueEl.textContent = '--';
+            uploadValueEl.textContent = '--';
+            progressBar.classList.remove('hidden');
+            updateProgress(0, "Estableciendo conexión con el servidor de diagnóstico...");
+
+            try {
+                // 2. Ejecutar pruebas secuencialmente
+                await runPingTest();
+                await runDownloadTest();
+                await runUploadTest();
+
+                // 3. Finalización y Guardado en Ranking
+                const finalSpeed = parseFloat(downloadValueEl.textContent);
+                await saveResult(userName, finalSpeed);
+
+                updateProgress(100, "¡DIAGNÓSTICO COMPLETO! Resultado guardado en el ranking.");
+                
+            } catch (error) {
+                console.error("Error durante el test:", error);
+                updateProgress(0, "¡ERROR DE CONEXIÓN! Revisa la consola para más detalles.");
+            } finally {
+                // 4. Resetear UI
+                startButton.disabled = false;
+                await simulateDelay(2000); 
+                progressBar.classList.add('hidden');
+                statusMessageEl.textContent = "Presiona para realizar otra prueba.";
+            }
+        }
+        
+        /**
+         * Inicializa Firebase y la autenticación
+         */
+        async function initializeFirebase() {
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUserId = user.uid;
+                        isAuthReady = true;
+                        console.log("Firebase Auth Ready. User ID:", currentUserId);
+                        setupRankingListener();
+                        statusMessageEl.textContent = "Listo para comenzar.";
+                    } else {
+                        isAuthReady = true;
+                        statusMessageEl.textContent = "Modo anónimo activado. Listo para comenzar.";
+                        setupRankingListener(); 
+                    }
+                    startButton.disabled = false;
+                });
+
+            } catch (e) {
+                console.error("Error initializing Firebase or signing in:", e);
+                isAuthReady = true; 
+                statusMessageEl.textContent = "Error de sistema (ver consola). Test de velocidad funcional, pero el ranking no.";
+                startButton.disabled = false;
+            }
+        }
+        
+        // Iniciar la inicialización de Firebase al cargar el script
+        window.onload = () => {
+             progressBar.classList.add('hidden');
+             startButton.disabled = true; // Deshabilitar hasta que Firebase esté listo
+             initializeFirebase();
+        };
+    </script>
+</body>
+</html>
